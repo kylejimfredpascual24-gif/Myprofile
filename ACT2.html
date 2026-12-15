@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <form id="sign-in-form" action="Submit" method="post">
+    <label for="name">Username</label><br>
+    <input type="Text" id="name" name="name" required ><br>
+
+    <label for="password">Password</label><br>
+    <input type="password" id="password" name="password" required><br><br>
+    <button type="submit">Login</button>
+    <p id="login-error" role="alert" aria-live="polite"></p>
+    <p id="attempts-left" aria-live="polite">Attempts left: 3</p>
+
+    <script>
+        const form = document.getElementById('sign-in-form');
+        const errorMessage = document.getElementById('login-error');
+        const attemptsMessage = document.getElementById('attempts-left');
+        let failedAttempts = 0;
+        const maxAttempts = 3;
+
+        function getUsers() {
+            const storedUsers = localStorage.getItem('users');
+            const users = storedUsers === null ? [] : JSON.parse(storedUsers);
+            if (!Array.isArray(users)) {
+                throw new TypeError('Stored users must be an array.');
+            }
+
+            if (!users.some(user => user.username === 'admin')) {
+                users.push({ username: 'admin', password: 'admin', firstName: 'Admin' });
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+            return users;
+        }
+
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+
+            if (failedAttempts >= maxAttempts) {
+                return;
+            }
+
+            const loginId = document.getElementById('name').value.trim();
+            const passWord = document.getElementById('password').value;
+            const usersArray = getUsers();
+            const storedUser = usersArray.find(user =>
+                user.username === loginId || user.email === loginId
+            );
+
+            if (!storedUser || storedUser.password !== passWord) {
+                failedAttempts += 1;
+                const remainingAttempts = maxAttempts - failedAttempts;
+                attemptsMessage.textContent = `Attempts left: ${remainingAttempts}`;
+                errorMessage.textContent = remainingAttempts > 0
+                    ? `invalid credential. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} left.`
+                    : 'invalid credential. No attempts left.';
+
+                if (failedAttempts >= maxAttempts) {
+                    errorMessage.textContent = 'invalid credential. No attempts left. Maximum of 3 attempts reached.';
+                    form.querySelectorAll('input').forEach(input => {
+                        input.disabled = true;
+                    });
+                    form.querySelector('button').disabled = true;
+                }
+                return;
+            }
+
+            errorMessage.textContent = 'valid credentials';
+            attemptsMessage.textContent = '';
+            localStorage.setItem('currentUser', JSON.stringify(storedUser));
+            form.querySelectorAll('input').forEach(input => {
+                input.disabled = true;
+            });
+            form.querySelector('button').disabled = true;
+        });
+    </script>
+</body>
+</html>
